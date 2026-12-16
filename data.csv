@@ -1,0 +1,30 @@
+clothing_item,service,rate_inr,rate_basis,reference_date
+Shirt,Washing,25,verifed with shop manager,16-12-2026
+Shirt,Ironing,10,verifed with shop manager,16-12-2026
+Shirt,Dry Cleaning,90,verifed with shop manager,16-12-2026
+T-Shirt,Washing,20,verifed with shop manager,16-12-2026
+T-Shirt,Ironing,10,verifed with shop manager,16-12-2026
+T-Shirt,Dry Cleaning,80,verifed with shop manager,16-12-2026
+Trouser,Washing,30,verifed with shop manager,16-12-2026
+Trouser,Ironing,15,verifed with shop manager,16-12-2026
+Trouser,Dry Cleaning,100,verifed with shop manager,16-12-2026
+Jeans,Washing,35,verifed with shop manager,16-12-2026
+Jeans,Ironing,20,verifed with shop manager,16-12-2026
+Jeans,Dry Cleaning,110,verifed with shop manager,16-12-2026
+Kurta,Washing,30,verifed with shop manager,16-12-2026
+Kurta,Ironing,15,verifed with shop manager,16-12-2026
+Kurta,Dry Cleaning,110,verifed with shop manager,16-12-2026
+Saree,Washing,60,verifed with shop manager,16-12-2026
+Saree,Ironing,40,verifed with shop manager,16-12-2026
+Saree,Dry Cleaning,250,verifed with shop manager,16-12-2026
+Bedsheet (Single),Washing,40,verifed with shop manager,16-12-2026
+Bedsheet (Single),Ironing,30,verifed with shop manager,16-12-2026
+Bedsheet (Single),Dry Cleaning,120,verifed with shop manager,16-12-2026
+Bedsheet (Double),Washing,60,verifed with shop manager,16-12-2026
+Bedsheet (Double),Ironing,40,verifed with shop manager,16-12-2026
+Bedsheet (Double),Dry Cleaning,150,verifed with shop manager,16-12-2026
+Blanket (Single),Washing,150,verifed with shop manager,16-12-2026
+Blanket (Single),Dry Cleaning,300,verifed with shop manager,16-12-2026
+Jacket,Washing,60,verifed with shop manager,16-12-2026
+Jacket,Ironing,40,verifed with shop manager,16-12-2026
+Jacket,Dry Cleaning,250,verifed with shop manager,16-12-2026
