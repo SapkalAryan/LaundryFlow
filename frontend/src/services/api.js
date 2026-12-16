@@ -2,7 +2,25 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 function authHeaders() {
   const token = localStorage.getItem("lf_token");
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  return token
+    ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }
+    : { "Content-Type": "application/json" };
+}
+
+async function request(path, options = {}) {
+  const res = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers: { ...authHeaders(), ...(options.headers || {}) },
+  });
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try {
+      const data = await res.json();
+      if (data?.detail) msg = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+    } catch {}
+    throw new Error(msg);
+  }
+  return res.json();
 }
 
 export async function getHealth() {
@@ -23,9 +41,30 @@ export async function login(username, password) {
 }
 
 export async function getMe() {
-  const res = await fetch(`${API_URL}/api/auth/me`, { headers: authHeaders() });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  return request("/api/auth/me");
 }
+
+// Customers
+export const getCustomers = (q = "") =>
+  request(`/api/customers${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+export const getCustomer = (id) => request(`/api/customers/${id}`);
+export const createCustomer = (payload) =>
+  request("/api/customers", { method: "POST", body: JSON.stringify(payload) });
+export const updateCustomer = (id, payload) =>
+  request(`/api/customers/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+export const getCustomerOrders = (id) => request(`/api/customers/${id}/orders`);
+
+// Pricing
+export const getClothingItems = (includeInactive = false) =>
+  request(`/api/clothing-items?include_inactive=${includeInactive}`);
+export const createClothingItem = (payload) =>
+  request("/api/clothing-items", { method: "POST", body: JSON.stringify(payload) });
+export const updateClothingItem = (id, payload) =>
+  request(`/api/clothing-items/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+
+export const getServices = () => request("/api/services");
+export const getServiceRates = () => request("/api/service-rates");
+export const updateServiceRate = (id, rate) =>
+  request(`/api/service-rates/${id}`, { method: "PUT", body: JSON.stringify({ rate }) });
 
 export { API_URL, authHeaders };
