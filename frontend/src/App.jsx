@@ -5,6 +5,9 @@ import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
 import CustomerDetails from "./pages/CustomerDetails";
 import Pricing from "./pages/Pricing";
+import Orders from "./pages/Orders";
+import CreateOrder from "./pages/CreateOrder";
+import OrderDetails from "./pages/OrderDetails";
 import Layout from "./components/layout/Layout";
 
 function Protected({ children }) {
@@ -24,6 +27,9 @@ export default function App() {
           <Route path="/customers" element={<Protected><Customers /></Protected>} />
           <Route path="/customers/:id" element={<Protected><CustomerDetails /></Protected>} />
           <Route path="/pricing" element={<Protected><Pricing /></Protected>} />
+          <Route path="/orders" element={<Protected><Orders /></Protected>} />
+          <Route path="/orders/new" element={<Protected><CreateOrder /></Protected>} />
+          <Route path="/orders/:id" element={<Protected><OrderDetails /></Protected>} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </BrowserRouter>

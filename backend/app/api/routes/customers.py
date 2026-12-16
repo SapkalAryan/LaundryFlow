@@ -77,8 +77,27 @@ def customer_orders(
     db: Session = Depends(get_db),
     _: Manager = Depends(get_current_manager),
 ):
-    # Full implementation comes in Phase 4/5; return [] for now so the page works.
+    from app.models import Order
+    from sqlalchemy.orm import joinedload
+
     c = db.query(Customer).filter(Customer.id == customer_id).first()
     if not c:
         raise HTTPException(status_code=404, detail="Customer not found")
-    return []
+
+    rows = (
+        db.query(Order)
+        .options(joinedload(Order.customer))
+        .filter(Order.customer_id == customer_id)
+        .order_by(Order.id.desc())
+        .all()
+    )
+    return [
+        {
+            "id": o.id,
+            "order_number": o.order_number,
+            "order_date": o.order_date,
+            "expected_delivery_date": o.expected_delivery_date,
+            "total_amount": str(o.total_amount),
+        }
+        for o in rows
+    ]

@@ -67,4 +67,13 @@ export const getServiceRates = () => request("/api/service-rates");
 export const updateServiceRate = (id, rate) =>
   request(`/api/service-rates/${id}`, { method: "PUT", body: JSON.stringify({ rate }) });
 
+// Orders
+export const getOrders = (q = "") =>
+  request(`/api/orders${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+export const getOrder = (id) => request(`/api/orders/${id}`);
+export const createOrder = (payload) =>
+  request("/api/orders", { method: "POST", body: JSON.stringify(payload) });
+export const updateOrder = (id, payload) =>
+  request(`/api/orders/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+
 export { API_URL, authHeaders };

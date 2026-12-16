@@ -19,6 +19,7 @@ export default function Layout({ children }) {
             <Link className="hover:text-slate-900 text-slate-600" to="/dashboard">Dashboard</Link>
             <Link className="hover:text-slate-900 text-slate-600" to="/customers">Customers</Link>
             <Link className="hover:text-slate-900 text-slate-600" to="/pricing">Pricing</Link>
+            <Link className="hover:text-slate-900 text-slate-600" to="/orders">Orders</Link>
           </nav>
         </div>
         <div className="flex items-center gap-3 text-sm">
