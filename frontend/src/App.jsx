@@ -1,21 +1,33 @@
-import { useEffect, useState } from "react";
-import { getHealth } from "./services/api";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import Layout from "./components/layout/Layout";
+
+function Protected({ children }) {
+  const { manager, loading } = useAuth();
+  if (loading) return <div className="p-6 text-slate-600">Loading...</div>;
+  if (!manager) return <Navigate to="/login" replace />;
+  return <Layout>{children}</Layout>;
+}
 
 export default function App() {
-  const [status, setStatus] = useState("checking...");
-
-  useEffect(() => {
-    getHealth()
-      .then((d) => setStatus(d.db ? "Backend connected ✅" : "Backend up, DB down ❌"))
-      .catch(() => setStatus("Backend unreachable ❌"));
-  }, []);
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50">
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold text-slate-800">LaundryFlow</h1>
-        <p className="mt-2 text-slate-600">{status}</p>
-      </div>
-    </div>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route
+            path="/dashboard"
+            element={
+              <Protected>
+                <Dashboard />
+              </Protected>
+            }
+          />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

@@ -3,8 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.core.database import engine
+from app.api.routes import auth
 
-app = FastAPI(title="LaundryFlow API", version="0.1.0")
+app = FastAPI(title="LaundryFlow API", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -13,6 +14,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth.router)
 
 
 @app.get("/api/health")
