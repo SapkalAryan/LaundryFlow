@@ -30,6 +30,7 @@ export default function App() {
           <Route path="/orders" element={<Protected><Orders /></Protected>} />
           <Route path="/orders/new" element={<Protected><CreateOrder /></Protected>} />
           <Route path="/orders/:id" element={<Protected><OrderDetails /></Protected>} />
+          <Route path="/orders/:id/edit" element={<Protected><CreateOrder /></Protected>} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </BrowserRouter>

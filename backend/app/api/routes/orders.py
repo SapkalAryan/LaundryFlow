@@ -8,6 +8,10 @@ from app.models import Order, OrderItem, OrderItemService, Customer, Manager
 from app.schemas.order import OrderCreate, OrderUpdate, OrderOut, OrderListOut
 from app.services.pricing import compute_line_totals, next_order_number
 
+from fastapi import Response
+from fastapi.responses import HTMLResponse
+from app.services.qr_service import generate_qr_png_bytes
+
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 
 
@@ -229,3 +233,84 @@ def update_order(
         .first()
     )
     return _serialize_order(o)
+
+@router.get("/{order_id}/qr")
+def get_order_qr(
+    order_id: int,
+    db: Session = Depends(get_db),
+    _: Manager = Depends(get_current_manager),
+):
+    o = db.query(Order).filter(Order.id == order_id).first()
+    if not o:
+        raise HTTPException(status_code=404, detail="Order not found")
+    png = generate_qr_png_bytes(o.order_number)
+    return Response(content=png, media_type="image/png")
+
+
+@router.get("/{order_id}/token", response_class=HTMLResponse)
+def get_order_token(
+    order_id: int,
+    db: Session = Depends(get_db),
+    _: Manager = Depends(get_current_manager),
+):
+    import base64
+
+    o = (
+        db.query(Order)
+        .options(joinedload(Order.customer))
+        .filter(Order.id == order_id)
+        .first()
+    )
+    if not o:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    png = generate_qr_png_bytes(o.order_number)
+    b64 = base64.b64encode(png).decode("ascii")
+
+    html = f"""
+    <!doctype html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <title>Token {o.order_number}</title>
+      <style>
+        body {{ font-family: Arial, sans-serif; padding: 24px; }}
+        .token {{
+          width: 320px;
+          border: 1px dashed #333;
+          padding: 16px;
+          margin: 0 auto;
+          text-align: center;
+        }}
+        .brand {{ font-weight: bold; letter-spacing: 1px; }}
+        .order-id {{ font-family: monospace; font-size: 18px; margin: 8px 0; }}
+        .meta {{ text-align: left; font-size: 13px; margin-top: 8px; }}
+        .qr {{ margin: 12px 0; }}
+        @media print {{
+          body {{ padding: 0; }}
+          .no-print {{ display: none; }}
+        }}
+      </style>
+    </head>
+    <body>
+      <div class="token">
+        <div class="brand">LAUNDRYFLOW</div>
+        <div>ORDER TOKEN</div>
+        <div class="order-id">{o.order_number}</div>
+        <div class="qr">
+          <img src="data:image/png;base64,{b64}" width="180" height="180" alt="QR" />
+        </div>
+        <div class="meta">
+          <div><b>Customer:</b> {o.customer.name}</div>
+          <div><b>Phone:</b> {o.customer.phone}</div>
+          <div><b>Order Date:</b> {o.order_date}</div>
+          <div><b>Expected Delivery:</b> {o.expected_delivery_date}</div>
+        </div>
+      </div>
+      <div class="no-print" style="text-align:center; margin-top:16px;">
+        <button onclick="window.print()">Print</button>
+      </div>
+    </body>
+    </html>
+    """
+    return HTMLResponse(content=html)

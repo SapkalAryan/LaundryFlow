@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   getCustomers,
   createCustomer,
@@ -7,6 +7,8 @@ import {
   getServices,
   getServiceRates,
   createOrder,
+  updateOrder,
+  getOrder,
 } from "../services/api";
 
 function today() {
@@ -23,6 +25,8 @@ function plusDays(n) {
 
 export default function CreateOrder() {
   const navigate = useNavigate();
+  const { id: editId } = useParams();
+  const isEdit = Boolean(editId);
   const [searchParams] = useSearchParams();
   const presetCustomerId = searchParams.get("customer_id");
 
@@ -52,12 +56,32 @@ export default function CreateOrder() {
         setClothingItems(ci);
         setServices(sv);
         setRates(rt);
-        setItems([{ clothing_item_id: ci[0]?.id || "", quantity: 1, service_ids: [] }]);
-        const cs = await getCustomers("");
-        setCustomers(cs);
-        if (presetCustomerId) {
-          const found = cs.find((c) => String(c.id) === String(presetCustomerId));
-          if (found) setSelectedCustomer(found);
+
+        if (isEdit) {
+          const o = await getOrder(editId);
+          setOrderDate(o.order_date);
+          setDeliveryDate(o.expected_delivery_date);
+          setSelectedCustomer({
+            id: o.customer_id,
+            name: o.customer_name,
+            phone: o.customer_phone,
+          });
+          // Rebuild item rows: map clothing_item_id + qty + service_ids
+          setItems(
+            o.items.map((it) => ({
+              clothing_item_id: it.clothing_item_id,
+              quantity: it.quantity,
+              service_ids: it.services.map((s) => s.service_id),
+            }))
+          );
+        } else {
+          setItems([{ clothing_item_id: ci[0]?.id || "", quantity: 1, service_ids: [] }]);
+          const cs = await getCustomers("");
+          setCustomers(cs);
+          if (presetCustomerId) {
+            const found = cs.find((c) => String(c.id) === String(presetCustomerId));
+            if (found) setSelectedCustomer(found);
+          }
         }
       } catch (e) {
         setError(e.message);
@@ -89,7 +113,10 @@ export default function CreateOrder() {
     return sum;
   }
 
-  const grandTotal = useMemo(() => items.reduce((s, r) => s + lineTotal(r), 0), [items, rates]);
+  const grandTotal = useMemo(
+    () => items.reduce((s, r) => s + lineTotal(r), 0),
+    [items, rates]
+  );
 
   function updateRow(idx, patch) {
     setItems((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
@@ -104,7 +131,10 @@ export default function CreateOrder() {
   }
 
   function addRow() {
-    setItems([...items, { clothing_item_id: clothingItems[0]?.id || "", quantity: 1, service_ids: [] }]);
+    setItems([
+      ...items,
+      { clothing_item_id: clothingItems[0]?.id || "", quantity: 1, service_ids: [] },
+    ]);
   }
 
   function removeRow(idx) {
@@ -137,24 +167,42 @@ export default function CreateOrder() {
       return;
     }
     for (const row of items) {
-      if (!row.clothing_item_id || !row.quantity || row.quantity <= 0 || row.service_ids.length === 0) {
+      if (
+        !row.clothing_item_id ||
+        !row.quantity ||
+        row.quantity <= 0 ||
+        row.service_ids.length === 0
+      ) {
         setError("Each row needs a clothing item, positive quantity, and at least one service");
         return;
       }
     }
+
     try {
-      const payload = {
-        customer_id: selectedCustomer.id,
-        order_date: orderDate,
-        expected_delivery_date: deliveryDate,
-        items: items.map((r) => ({
-          clothing_item_id: Number(r.clothing_item_id),
-          quantity: Number(r.quantity),
-          service_ids: r.service_ids,
-        })),
-      };
-      const created = await createOrder(payload);
-      navigate(`/orders/${created.id}`);
+      if (isEdit) {
+        await updateOrder(editId, {
+          expected_delivery_date: deliveryDate,
+          items: items.map((r) => ({
+            clothing_item_id: Number(r.clothing_item_id),
+            quantity: Number(r.quantity),
+            service_ids: r.service_ids,
+          })),
+        });
+        navigate(`/orders/${editId}`);
+      } else {
+        const payload = {
+          customer_id: selectedCustomer.id,
+          order_date: orderDate,
+          expected_delivery_date: deliveryDate,
+          items: items.map((r) => ({
+            clothing_item_id: Number(r.clothing_item_id),
+            quantity: Number(r.quantity),
+            service_ids: r.service_ids,
+          })),
+        };
+        const created = await createOrder(payload);
+        navigate(`/orders/${created.id}`);
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -162,12 +210,20 @@ export default function CreateOrder() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-800 mb-4">Create Order</h1>
+      <h1 className="text-xl font-semibold text-slate-800 mb-4">
+        {isEdit ? "Edit Order" : "Create Order"}
+      </h1>
       {error && <p className="text-red-600 text-sm mb-2">{error}</p>}
 
       <div className="bg-white border rounded p-4 mb-4 max-w-3xl">
         <h2 className="font-medium mb-2">1. Select Customer</h2>
-        {selectedCustomer ? (
+        {isEdit ? (
+          <div className="text-sm">
+            <p>
+              <b>{selectedCustomer?.name}</b> — {selectedCustomer?.phone}
+            </p>
+          </div>
+        ) : selectedCustomer ? (
           <div className="text-sm">
             <p>
               <b>{selectedCustomer.name}</b> — {selectedCustomer.phone}
@@ -225,7 +281,8 @@ export default function CreateOrder() {
               type="date"
               value={orderDate}
               onChange={(e) => setOrderDate(e.target.value)}
-              className="border rounded px-2 py-1"
+              disabled={isEdit}
+              className="border rounded px-2 py-1 disabled:bg-slate-100"
             />
           </div>
           <div>
@@ -258,7 +315,12 @@ export default function CreateOrder() {
                 <td className="py-2 pr-2">
                   <select
                     value={row.clothing_item_id}
-                    onChange={(e) => updateRow(idx, { clothing_item_id: Number(e.target.value), service_ids: [] })}
+                    onChange={(e) =>
+                      updateRow(idx, {
+                        clothing_item_id: Number(e.target.value),
+                        service_ids: [],
+                      })
+                    }
                     className="border rounded px-2 py-1 w-full"
                   >
                     <option value="">-- select --</option>
@@ -297,9 +359,7 @@ export default function CreateOrder() {
                     })}
                   </div>
                 </td>
-                <td className="py-2 text-right">
-                  ₹{lineTotal(row).toFixed(2)}
-                </td>
+                <td className="py-2 text-right">₹{lineTotal(row).toFixed(2)}</td>
                 <td className="py-2 pl-2">
                   {items.length > 1 && (
                     <button
@@ -332,7 +392,7 @@ export default function CreateOrder() {
           onClick={onSubmit}
           className="bg-slate-800 text-white px-4 py-2 rounded text-sm"
         >
-          Create Order
+          {isEdit ? "Save Changes" : "Create Order"}
         </button>
       </div>
 

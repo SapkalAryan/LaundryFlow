@@ -76,4 +76,21 @@ export const createOrder = (payload) =>
 export const updateOrder = (id, payload) =>
   request(`/api/orders/${id}`, { method: "PUT", body: JSON.stringify(payload) });
 
+// QR & Token
+export async function getOrderQrBlob(id) {
+  const res = await fetch(`${API_URL}/api/orders/${id}/qr`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem("lf_token")}` },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.blob();
+}
+
+export async function getOrderTokenHtml(id) {
+  const res = await fetch(`${API_URL}/api/orders/${id}/token`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem("lf_token")}` },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
 export { API_URL, authHeaders };
