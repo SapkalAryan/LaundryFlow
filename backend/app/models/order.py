@@ -14,6 +14,7 @@ class Order(Base):
     order_date = Column(Date, nullable=False)
     expected_delivery_date = Column(Date, nullable=False, index=True)
     total_amount = Column(Numeric(10, 2), nullable=False, default=0)
+    collected_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 

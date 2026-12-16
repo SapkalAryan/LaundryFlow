@@ -60,6 +60,7 @@ class OrderListOut(BaseModel):
     order_date: date
     expected_delivery_date: date
     total_amount: Decimal
+    collected_at: datetime | None = None
 
     class Config:
         from_attributes = True
@@ -75,6 +76,7 @@ class OrderOut(BaseModel):
     order_date: date
     expected_delivery_date: date
     total_amount: Decimal
+    collected_at: datetime | None = None
     created_at: datetime
     items: list[OrderItemOut]
 

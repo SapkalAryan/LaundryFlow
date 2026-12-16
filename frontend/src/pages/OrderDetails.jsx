@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { getOrder, getOrderQrBlob, getOrderTokenHtml } from "../services/api";
+import { getOrder, getOrderQrBlob, getOrderTokenHtml, markOrderCollected } from "../services/api";
 
 export default function OrderDetails() {
   const { id } = useParams();
   const [order, setOrder] = useState(null);
   const [qrUrl, setQrUrl] = useState(null);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let objectUrl;
@@ -53,8 +54,23 @@ export default function OrderDetails() {
     }
   }
 
+  async function onMarkCollected() {
+    setBusy(true);
+    setError("");
+    try {
+      const updated = await markOrderCollected(id);
+      setOrder(updated);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (error) return <p className="text-red-600">{error}</p>;
   if (!order) return <p className="text-slate-600">Loading...</p>;
+
+  const isCollected = Boolean(order.collected_at);
 
   return (
     <div>
@@ -62,7 +78,14 @@ export default function OrderDetails() {
         ← Back to Orders
       </Link>
       <div className="flex items-center justify-between mt-2 max-w-3xl">
-        <h1 className="text-xl font-semibold text-slate-800">Order {order.order_number}</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-semibold text-slate-800">Order {order.order_number}</h1>
+          {isCollected && (
+            <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded">
+              Collected
+            </span>
+          )}
+        </div>
         <div className="flex gap-2">
           <Link
             to={`/orders/${order.id}/edit`}
@@ -70,10 +93,7 @@ export default function OrderDetails() {
           >
             Edit Order
           </Link>
-          <button
-            onClick={onDownloadQr}
-            className="border px-3 py-1.5 rounded text-sm"
-          >
+          <button onClick={onDownloadQr} className="border px-3 py-1.5 rounded text-sm">
             Download QR
           </button>
           <button
@@ -82,6 +102,15 @@ export default function OrderDetails() {
           >
             Print Token
           </button>
+          {!isCollected && (
+            <button
+              onClick={onMarkCollected}
+              disabled={busy}
+              className="bg-green-600 text-white px-3 py-1.5 rounded text-sm disabled:opacity-50"
+            >
+              {busy ? "Saving..." : "Mark Collected"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -95,6 +124,11 @@ export default function OrderDetails() {
         <p>
           <b>Expected Delivery:</b> {order.expected_delivery_date}
         </p>
+        {isCollected && (
+          <p className="text-green-700 mt-1">
+            <b>Collected at:</b> {new Date(order.collected_at).toLocaleString()}
+          </p>
+        )}
       </div>
 
       <div className="bg-white border rounded p-4 mt-4 max-w-3xl flex gap-6">

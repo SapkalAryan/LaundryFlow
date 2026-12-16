@@ -93,4 +93,11 @@ export async function getOrderTokenHtml(id) {
   return res.text();
 }
 
+// Dashboard
+export const getDashboardSummary = () => request("/api/dashboard/summary");
+export const getExpectedTodayDeliveries = () => request("/api/dashboard/expected-today");
+export const getUpcomingDeliveries = () => request("/api/dashboard/upcoming-deliveries");
+export const getOverdueDeliveries = () => request("/api/dashboard/overdue-deliveries");
+export const getRecentOrders = () => request("/api/dashboard/recent-orders");
+export const markOrderCollected = (id) => request(`/api/orders/${id}/collect`, { method: "POST" });
 export { API_URL, authHeaders };

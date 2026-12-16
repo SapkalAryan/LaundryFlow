@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_
 
@@ -7,9 +10,6 @@ from app.api.deps import get_current_manager
 from app.models import Order, OrderItem, OrderItemService, Customer, Manager
 from app.schemas.order import OrderCreate, OrderUpdate, OrderOut, OrderListOut
 from app.services.pricing import compute_line_totals, next_order_number
-
-from fastapi import Response
-from fastapi.responses import HTMLResponse
 from app.services.qr_service import generate_qr_png_bytes
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
@@ -26,6 +26,7 @@ def _serialize_order(o: Order) -> dict:
         "order_date": o.order_date,
         "expected_delivery_date": o.expected_delivery_date,
         "total_amount": o.total_amount,
+        "collected_at": o.collected_at,
         "created_at": o.created_at,
         "items": [
             {
@@ -142,6 +143,7 @@ def list_orders(
             "order_date": o.order_date,
             "expected_delivery_date": o.expected_delivery_date,
             "total_amount": o.total_amount,
+            "collected_at": o.collected_at,
         }
         for o in rows
     ]
@@ -195,7 +197,6 @@ def update_order(
         if not payload.items:
             raise HTTPException(status_code=400, detail="At least one item is required")
         resolved, grand = compute_line_totals(db, payload.items)
-        # remove old items (cascade removes services)
         for old in list(o.items):
             db.delete(old)
         db.flush()
@@ -233,6 +234,7 @@ def update_order(
         .first()
     )
     return _serialize_order(o)
+
 
 @router.get("/{order_id}/qr")
 def get_order_qr(
@@ -314,3 +316,37 @@ def get_order_token(
     </html>
     """
     return HTMLResponse(content=html)
+
+
+@router.post("/{order_id}/collect", response_model=OrderOut)
+def mark_collected(
+    order_id: int,
+    db: Session = Depends(get_db),
+    _: Manager = Depends(get_current_manager),
+):
+    o = (
+        db.query(Order)
+        .options(
+            joinedload(Order.customer),
+            joinedload(Order.items).joinedload(OrderItem.services),
+            joinedload(Order.items).joinedload(OrderItem.clothing_item),
+        )
+        .filter(Order.id == order_id)
+        .first()
+    )
+    if not o:
+        raise HTTPException(status_code=404, detail="Order not found")
+    if o.collected_at is None:
+        o.collected_at = datetime.now(timezone.utc)
+        db.commit()
+        o = (
+            db.query(Order)
+            .options(
+                joinedload(Order.customer),
+                joinedload(Order.items).joinedload(OrderItem.services),
+                joinedload(Order.items).joinedload(OrderItem.clothing_item),
+            )
+            .filter(Order.id == order_id)
+            .first()
+        )
+    return _serialize_order(o)
