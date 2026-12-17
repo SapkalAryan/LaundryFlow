@@ -7,8 +7,8 @@
 
 ## Photos
 
-- `photos/photo-1-<timestamp>.jpg` — <what it shows>
-- `photos/photo-2-<timestamp>.jpg` — <what it shows>
+- `photos/photo-1-IMG 2026-12-17 at 11.34.42.jpeg` — It sghows choths lay on ground without tags
+- `photos/photo-2-IMG 2026-12-17 at 11.34.41.jpeg` — It shows multiple racks without proper category declaration
 
 ## Conversation
 
